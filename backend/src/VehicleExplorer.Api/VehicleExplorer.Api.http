@@ -1,0 +1,34 @@
+@HostAddress = http://localhost:5000
+
+### Health check
+GET {{HostAddress}}/health
+
+### All makes
+GET {{HostAddress}}/api/makes
+
+### Years the user can pick
+GET {{HostAddress}}/api/model-years
+
+### Vehicle types for Honda (474)
+GET {{HostAddress}}/api/makes/474/vehicle-types
+
+### Honda models for 2015
+GET {{HostAddress}}/api/makes/474/models?year=2015
+
+### Honda trucks for 2015 (3 = Truck)
+GET {{HostAddress}}/api/makes/474/models?year=2015&vehicleTypeId=3
+
+### Ford 2015: NHTSA repeats some models, this list must not
+GET {{HostAddress}}/api/makes/460/models?year=2015
+
+### Unknown make: 200 with an empty list
+GET {{HostAddress}}/api/makes/99999999/models?year=2015
+
+### Year out of range: 400
+GET {{HostAddress}}/api/makes/474/models?year=2100
+
+### Missing year: 400
+GET {{HostAddress}}/api/makes/474/models
+
+### Invalid make id: 400
+GET {{HostAddress}}/api/makes/0/vehicle-types
