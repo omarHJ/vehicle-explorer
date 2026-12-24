@@ -1,0 +1,66 @@
+# Decisions
+
+## Design
+
+### Three projects
+
+| Project | What it holds |
+| --- | --- |
+| `Application` | The types and rules of the app. It knows nothing about NHTSA, HTTP or caching. |
+| `Infrastructure` | The code that calls NHTSA, and the cache in front of it. |
+| `Api` | Routes, input validation and error responses. |
+
+The first version was one project. A single class read NHTSA's JSON types, cached the results and built the API's responses, so I split it. `Application` now has no reference to the other two projects. If NHTSA's types leaked into the rules again, the code would not compile.
+
+I did not go all the way to DDD with entities, aggregates and repositories. The app only reads data, so they would add files without protecting anything. I kept the one part that helps: a `ModelYear` can only be created with a valid year, so the code that receives one never has to check it again.
+
+### One interface for vehicle data
+
+Everything asks `IVehicleCatalog` for data. `NhtsaVehicleCatalog` gets it from NHTSA (an adapter), and `CachedVehicleCatalog` wraps that and answers from memory when it can (a decorator). The cache or the data source can change without touching the rest. The tests use the same interface to put in a fake catalog.
+
+### Every model shows its vehicle types
+
+NHTSA's list of models does not say which type each model is. The only way to find out is to ask for the models of one type at a time. So the API asks for the make's types, then for the models of every type at the same time, and puts the answers together.
+
+NHTSA can list one model under several types. The 2015 Ford F-250 is both a truck and an incomplete vehicle (a chassis that another company finishes). The API returns it once, with both types. Otherwise Ford 2015 would have 34 entries for 27 models.
+
+### Answers are kept for 24 hours
+
+This data hardly changes during a day. I use Microsoft's `HybridCache` because it also covers the moment when many users need the same list at once: it is loaded one time, and everyone waits for that one load. Failures are never stored, and the cache is limited to 50 MB.
+
+### NHTSA can be slow or down
+
+A call to NHTSA gets 6 seconds and one retry, with 14 seconds in total. Then the user gets a clear error: 504 when NHTSA was too slow, 502 when it failed. NHTSA sometimes sends an HTML error page with status 200, so the API checks the answer itself and not only the status.
+
+### Tests
+
+The 31 tests do not call NHTSA. They cover what is most likely to go wrong: NHTSA's broken answers, models with several types, the cache, input validation and the error codes.
+
+## Assumptions
+
+- Model years run from 1981 to next year. NHTSA has no models before 1981, and next year's models are already on sale.
+- Every make in NHTSA's list is offered, including trailer and motorcycle makers, because the task uses the full list.
+- A make without models in a year is not an error, so the answer is an empty list.
+- Names are shown the way NHTSA writes them. Rows without a name are skipped.
+
+## Trade-offs
+
+| Choice | What I get | What it costs |
+| --- | --- | --- |
+| A type for every model | Models can be filtered and counted by type | More calls the first time: one year of Ford takes 6 (its types, then 5 lists). After that it takes none for 24 hours. |
+| If one type fails, the request fails | A list is never missing models without a warning | The user has to try again. That is quick, because the types that did load are already in memory. |
+| Cache in memory | Nothing extra to install or pay for | It is empty after a restart, and two servers would not share it. |
+| All makes in one list, no search route | The browser can search on every key without calling the server | About 490 KB, or 125 KB compressed, when the page opens. |
+
+## Next steps
+
+- Share the cache through Redis if the app ever runs on more than one server. `HybridCache` supports that without changes to `CachedVehicleCatalog`.
+- Load the list of makes when the API starts, so the first user does not wait for it.
+- Limit how many requests one client can send.
+- Run a daily test against the real NHTSA API. The current tests use sample answers, so they would not notice if NHTSA changed its format.
+
+## How I used AI
+
+I used Claude Code to plan the work, to write most of the code and tests, and to review it. I chose the stack, and I questioned the structure of its first version, which led to the three projects above. I read all the code, changed what I did not like, and ran the tests before committing.
+
+**One thing it got wrong: the cache.** The version in the first backend commit stores every answer, and all its tests pass, but they only send one request after another. When ten users ask for the same list at the same moment, before it is stored, each of them calls NHTSA. Once every model also showed its types, that meant 60 calls for Ford 2015 instead of 6. I replaced that cache with `HybridCache` and added a test that fails on the old one (`Shares_one_call_between_requests_that_arrive_together`).

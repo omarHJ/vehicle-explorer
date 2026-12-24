@@ -8,11 +8,12 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.6.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Controllers\" />
+    <ProjectReference Include="..\VehicleExplorer.Application\VehicleExplorer.Application.csproj" />
+    <ProjectReference Include="..\VehicleExplorer.Infrastructure\VehicleExplorer.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

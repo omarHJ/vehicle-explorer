@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/VehicleExplorer.Api/VehicleExplorer.Api.csproj" />
+    <Project Path="src/VehicleExplorer.Application/VehicleExplorer.Application.csproj" />
+    <Project Path="src/VehicleExplorer.Infrastructure/VehicleExplorer.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/VehicleExplorer.Api.Tests/VehicleExplorer.Api.Tests.csproj" />
+    <Project Path="tests/VehicleExplorer.Tests/VehicleExplorer.Tests.csproj" />
   </Folder>
 </Solution>

@@ -9,16 +9,10 @@ GET {{HostAddress}}/api/makes
 ### Years the user can pick
 GET {{HostAddress}}/api/model-years
 
-### Vehicle types for Honda (474)
-GET {{HostAddress}}/api/makes/474/vehicle-types
-
-### Honda models for 2015
+### Honda models for 2015, each with its vehicle types
 GET {{HostAddress}}/api/makes/474/models?year=2015
 
-### Honda trucks for 2015 (3 = Truck)
-GET {{HostAddress}}/api/makes/474/models?year=2015&vehicleTypeId=3
-
-### Ford 2015: NHTSA repeats some models, this list must not
+### Ford 2015: the F-250 appears once, as a truck and as an incomplete vehicle
 GET {{HostAddress}}/api/makes/460/models?year=2015
 
 ### Unknown make: 200 with an empty list
@@ -31,4 +25,4 @@ GET {{HostAddress}}/api/makes/474/models?year=2100
 GET {{HostAddress}}/api/makes/474/models
 
 ### Invalid make id: 400
-GET {{HostAddress}}/api/makes/0/vehicle-types
+GET {{HostAddress}}/api/makes/0/models?year=2015

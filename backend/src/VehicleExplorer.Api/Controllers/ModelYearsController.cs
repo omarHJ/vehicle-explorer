@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
-using VehicleExplorer.Api.Lookup;
+using VehicleExplorer.Application;
 
 namespace VehicleExplorer.Api.Controllers;
 
 [ApiController]
 [Route("api/model-years")]
-public sealed class ModelYearsController(ModelYearRange modelYears) : ControllerBase
+public sealed class ModelYearsController(TimeProvider clock) : ControllerBase
 {
     [HttpGet]
     public IEnumerable<int> GetModelYears() =>
-        Enumerable.Range(modelYears.Min, modelYears.Max - modelYears.Min + 1).Reverse();
+        Enumerable.Range(ModelYear.First, ModelYear.Latest(clock) - ModelYear.First + 1).Reverse();
 }

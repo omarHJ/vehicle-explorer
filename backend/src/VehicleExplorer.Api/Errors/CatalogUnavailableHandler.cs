@@ -1,24 +1,27 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using VehicleExplorer.Application;
 
-namespace VehicleExplorer.Api.Nhtsa;
+namespace VehicleExplorer.Api.Errors;
 
-/// <summary>Turns an NHTSA failure into 502 or 504. Any other exception becomes the default 500.</summary>
-public sealed class NhtsaExceptionHandler(
+/// <summary>Turns a data source failure into 502 or 504. Any other exception becomes the default 500.</summary>
+public sealed class CatalogUnavailableHandler(
     IProblemDetailsService problemDetails,
-    ILogger<NhtsaExceptionHandler> logger) : IExceptionHandler
+    ILogger<CatalogUnavailableHandler> logger) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
-        HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+        HttpContext httpContext,
+        Exception exception,
+        CancellationToken cancellationToken)
     {
-        if (exception is not NhtsaException nhtsaException)
+        if (exception is not CatalogUnavailableException unavailable)
         {
             return false;
         }
 
-        logger.LogError(exception, "NHTSA call failed for {Path}", httpContext.Request.Path);
+        logger.LogError(exception, "Vehicle data unavailable for {Path}", httpContext.Request.Path);
 
-        httpContext.Response.StatusCode = nhtsaException.IsTimeout
+        httpContext.Response.StatusCode = unavailable.IsTimeout
             ? StatusCodes.Status504GatewayTimeout
             : StatusCodes.Status502BadGateway;
 

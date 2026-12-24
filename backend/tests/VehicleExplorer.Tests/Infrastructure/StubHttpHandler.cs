@@ -1,9 +1,9 @@
 using System.Net;
 using System.Text;
 
-namespace VehicleExplorer.Api.Tests;
+namespace VehicleExplorer.Tests.Infrastructure;
 
-/// <summary>Answers HTTP requests without a network, so the real NhtsaClient can be tested.</summary>
+/// <summary>Answers HTTP requests without a network, so the real NHTSA adapter can be tested.</summary>
 public sealed class StubHttpHandler(Func<HttpResponseMessage> answer) : HttpMessageHandler
 {
     public Uri? RequestedUri { get; private set; }

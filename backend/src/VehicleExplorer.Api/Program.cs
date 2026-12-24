@@ -1,5 +1,7 @@
-using VehicleExplorer.Api.Lookup;
-using VehicleExplorer.Api.Nhtsa;
+using Scalar.AspNetCore;
+using VehicleExplorer.Api.Errors;
+using VehicleExplorer.Application;
+using VehicleExplorer.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,18 +10,11 @@ builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 
 builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<NhtsaExceptionHandler>();
+builder.Services.AddExceptionHandler<CatalogUnavailableHandler>();
 
-builder.Services.AddNhtsaClient();
-
-builder.Services.AddOptions<LookupOptions>()
-    .BindConfiguration(LookupOptions.SectionName)
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
-builder.Services.AddMemoryCache(options => options.SizeLimit = 5_000);
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<ModelYearRange>();
 builder.Services.AddScoped<VehicleLookupService>();
+builder.Services.AddInfrastructure();
 
 var app = builder.Build();
 
@@ -29,6 +24,7 @@ app.UseStatusCodePages(); // Gives empty errors, such as an unknown route, a Pro
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapScalarApiReference();
 }
 
 app.MapControllers();
