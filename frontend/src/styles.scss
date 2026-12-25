@@ -1,0 +1,58 @@
+@use '@angular/material' as mat;
+
+// light-dark() picks the first value in light mode and the second in dark mode.
+html {
+  color-scheme: light dark;
+
+  --wall: light-dark(#dfe3df, #1c2225);
+  --surface: light-dark(#fbfbf8, #2a3135);
+  --line: light-dark(#bcc2bd, #465056);
+  --text: light-dark(#1a1f21, #eef0ec);
+  --muted: light-dark(#525a5c, #aab2b2);
+  --focus: light-dark(#1c3c8c, #a8d4f0);
+  --error: light-dark(#a3241b, #ffb4a8);
+
+  @include mat.theme(
+    (
+      color: mat.$azure-palette,
+      typography: 'Barlow',
+      density: 0,
+    )
+  );
+  @include mat.theme-overrides(
+    (
+      surface-container: var(--surface),
+      on-surface: var(--text),
+    )
+  );
+}
+
+body {
+  margin: 0;
+  font:
+    400 1rem/1.5 'Barlow',
+    system-ui,
+    sans-serif;
+  color: var(--text);
+  background: var(--wall);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
