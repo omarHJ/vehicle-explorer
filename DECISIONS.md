@@ -1,6 +1,6 @@
 # Decisions
 
-## Design
+## Backend
 
 ### Three projects
 
@@ -36,12 +36,38 @@ A call to NHTSA gets 6 seconds and one retry, with 14 seconds in total. Then the
 
 The 31 tests do not call NHTSA. They cover what is most likely to go wrong: NHTSA's broken answers, models with several types, the cache, input validation and the error codes.
 
+## Frontend
+
+### Every model is a licence plate
+
+A licence plate has room for four things, and a vehicle has four facts: the make on top, the model in the middle, its type below and the year on the sticker. The colour of a plate shows the type, so you can see what a make builds before you read any names. The type is also written on the plate, because colour alone is not enough for everyone.
+
+The plates are plain CSS, and the search box is one too. Angular Material is only used for the list of makes. Keyboard and screen reader support is hard to get right there, and Material already has it.
+
+### The URL holds the selection
+
+The make, the year and the type are in the address, for example `/?make=460&year=2015&type=3`. So a view can be shared, bookmarked and reloaded, and the back button works. The page reads its state from there, so it does not need a state library.
+
+### A new choice cancels the old request
+
+Every request is an `httpResource`, which gives the page the data, the loading state and the error as signals. When the make or the year changes, it sends a new request and cancels the old one, so a slow answer for 2014 can never replace the answer for 2015. Filtering by type or name sends no request, because every model already has its types.
+
+### Finding one of 12,000 makes
+
+The browser has the whole list and searches it on every key. In alphabetical order, "toy" would show TOY CARRIERS, INC above TOYOTA, and NHTSA does not say which makes are well known. So 43 of them are in a short list in the code, and they come first.
+
+### Tests
+
+The 26 tests use sample answers instead of the API. Some open a URL, click and type like a user, and check what is on the screen. The others cover the make search, the error messages and the letter size that makes a name fit on its plate.
+
 ## Assumptions
 
 - Model years run from 1981 to next year. NHTSA has no models before 1981, and next year's models are already on sale.
 - Every make in NHTSA's list is offered, including trailer and motorcycle makers, because the task uses the full list.
 - A make without models in a year is not an error, so the answer is an empty list.
 - Names are shown the way NHTSA writes them. Rows without a name are skipped.
+- Most people look for the current year, so the page starts with it.
+- Users have a recent browser. The page uses CSS that all major browsers have supported since 2024.
 
 ## Trade-offs
 
@@ -51,16 +77,19 @@ The 31 tests do not call NHTSA. They cover what is most likely to go wrong: NHTS
 | If one type fails, the request fails | A list is never missing models without a warning | The user has to try again. That is quick, because the types that did load are already in memory. |
 | Cache in memory | Nothing extra to install or pay for | It is empty after a restart, and two servers would not share it. |
 | All makes in one list, no search route | The browser can search on every key without calling the server | About 490 KB, or 125 KB compressed, when the page opens. |
+| Well-known makes are a list in the code | TOYOTA comes before TOY CARRIERS, INC | A new brand has to be added by hand. |
+| The frontend has its own copy of the API's types | No code generator for three small types | When the API changes, `vehicle-api.ts` has to change too. |
 
 ## Next steps
 
 - Share the cache through Redis if the app ever runs on more than one server. `HybridCache` supports that without changes to `CachedVehicleCatalog`.
 - Load the list of makes when the API starts, so the first user does not wait for it.
 - Limit how many requests one client can send.
+- Test both parts together in a real browser. Each part is tested alone now, so the tests would not notice if the API and the frontend stopped fitting together.
 - Run a daily test against the real NHTSA API. The current tests use sample answers, so they would not notice if NHTSA changed its format.
 
 ## How I used AI
 
-I used Claude Code to plan the work, to write most of the code and tests, and to review it. I chose the stack, and I questioned the structure of its first version, which led to the three projects above. I read all the code, changed what I did not like, and ran the tests before committing.
+I used Claude Code to plan the work, to write most of the code and tests, and to review it. I chose the stack, and I questioned two of its first versions: the structure of the backend, which led to the three projects, and the look of the page, which led to the licence plates. I read all the code, changed what I did not like, and ran the tests before committing.
 
 **One thing it got wrong: the cache.** The version in the first backend commit stores every answer, and all its tests pass, but they only send one request after another. When ten users ask for the same list at the same moment, before it is stored, each of them calls NHTSA. Once every model also showed its types, that meant 60 calls for Ford 2015 instead of 6. I replaced that cache with `HybridCache` and added a test that fails on the old one (`Shares_one_call_between_requests_that_arrive_together`).

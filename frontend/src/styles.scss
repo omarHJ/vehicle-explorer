@@ -1,4 +1,5 @@
 @use '@angular/material' as mat;
+@use 'styles/plate';
 
 // light-dark() picks the first value in light mode and the second in dark mode.
 html {
@@ -41,6 +42,12 @@ body {
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+// The list of makes, which Angular Material draws outside our components.
+.mat-mdc-autocomplete-panel {
+  margin-top: 0.75rem;
+  border-radius: 10px !important;
 }
 
 :focus-visible {

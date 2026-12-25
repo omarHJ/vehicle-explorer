@@ -1,0 +1,45 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.875rem;
+  line-height: 1.25;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+
+  &:hover {
+    border-color: var(--text);
+  }
+
+  &[aria-current] {
+    color: var(--wall);
+    background: var(--text);
+    border-color: var(--text);
+  }
+}
+
+// A plate in miniature.
+.swatch {
+  flex: none;
+  width: 1.5rem;
+  height: 0.8125rem;
+  background: linear-gradient(var(--ink), var(--ink)) center / 0.75rem 0.25rem no-repeat
+    var(--plate);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+}
+
+strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

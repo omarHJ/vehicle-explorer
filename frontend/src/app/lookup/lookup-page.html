@@ -1,0 +1,95 @@
+<main [class.has-make]="make()">
+  @if (failed()[0]?.error(); as error) {
+    <app-error-notice class="wide" [error]="error" (retry)="retry()" />
+  }
+
+  <app-search-plate
+    [makes]="makes.hasValue() ? makes.value() : undefined"
+    [years]="years()"
+    [make]="selectedMake()"
+    [year]="year()"
+    (makeSelected)="select({ make: $event.id, type: null })"
+    (yearSelected)="select({ year: $event })"
+  />
+
+  @if (!make()) {
+    <section class="wide examples">
+      <h2>Or start with one of these</h2>
+      <ul class="wall">
+        @for (example of examples; track example.id) {
+          <li>
+            <a routerLink="/" [queryParams]="{ make: example.id }" queryParamsHandling="merge">
+              <app-vehicle-plate
+                [top]="year() + ' models'"
+                [text]="example.name"
+                [types]="[example.type]"
+                [year]="year()"
+              />
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  } @else if (!models.error()) {
+    <section class="summary">
+      <header>
+        <h2 aria-live="polite" [class.loading]="models.isLoading()">{{ heading() }}</h2>
+        @if (years().includes(year() - 1)) {
+          <a routerLink="/" [queryParams]="{ year: year() - 1 }" queryParamsHandling="merge">
+            ‹ {{ year() - 1 }}
+          </a>
+        }
+        @if (years().includes(year() + 1)) {
+          <a routerLink="/" [queryParams]="{ year: year() + 1 }" queryParamsHandling="merge">
+            {{ year() + 1 }} ›
+          </a>
+        }
+      </header>
+
+      @if (allModels().length > 0) {
+        <app-type-filter [types]="typeCounts()" [total]="allModels().length" [selected]="type()" />
+        <input
+          #searchField
+          type="search"
+          placeholder="Find a model"
+          aria-label="Find a model"
+          [value]="search()"
+          (input)="search.set(searchField.value)"
+        />
+      } @else if (!models.isLoading()) {
+        <p>NHTSA has no {{ year() }} models for this make. Try another year.</p>
+      }
+    </section>
+
+    @if (models.isLoading()) {
+      <ul class="wide wall blank" aria-hidden="true">
+        @for (plate of blankPlates; track $index) {
+          <li class="plate"></li>
+        }
+      </ul>
+    } @else if (shownModels().length > 0) {
+      <ul class="wide wall">
+        @for (model of shownModels(); track model.id) {
+          <li [style.--i]="$index">
+            <app-vehicle-plate
+              [top]="selectedMake()?.name ?? ''"
+              [text]="model.name"
+              [types]="model.vehicleTypes"
+              [year]="year()"
+            />
+          </li>
+        }
+      </ul>
+    } @else if (allModels().length > 0) {
+      <p class="wide">
+        No model matches your search.
+        <button type="button" (click)="showAll()">Show all {{ allModels().length }} models</button>
+      </p>
+    }
+  }
+</main>
+
+<footer>
+  Vehicle data from
+  <a href="https://vpic.nhtsa.dot.gov/api/">NHTSA</a>, the US road safety agency.
+</footer>
