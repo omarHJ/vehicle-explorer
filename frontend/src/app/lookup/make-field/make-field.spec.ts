@@ -2,22 +2,17 @@ import { TestKey } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatAutocompleteHarness } from '@angular/material/autocomplete/testing';
-import { provideRouter } from '@angular/router';
 import { Make } from '../vehicle-api';
-import { SearchPlate } from './search-plate';
+import { MakeField } from './make-field';
 
-describe('SearchPlate', () => {
+describe('MakeField', () => {
   const honda = { id: 474, name: 'HONDA' };
-  let fixture: ComponentFixture<SearchPlate>;
+  let fixture: ComponentFixture<MakeField>;
   let field: MatAutocompleteHarness;
 
   beforeEach(async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-
-    fixture = TestBed.createComponent(SearchPlate);
+    fixture = TestBed.createComponent(MakeField);
     fixture.componentRef.setInput('makes', [honda, { id: 460, name: 'FORD' }]);
-    fixture.componentRef.setInput('years', [2016, 2015]);
-    fixture.componentRef.setInput('year', 2015);
 
     field = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatAutocompleteHarness);
   });
@@ -43,16 +38,5 @@ describe('SearchPlate', () => {
     await (await field.host()).sendKeys(TestKey.ESCAPE);
 
     expect(await field.getValue()).toBe('HONDA');
-  });
-
-  it('reports the year from the sticker', () => {
-    let picked: number | undefined;
-    fixture.componentInstance.yearSelected.subscribe((year) => (picked = year));
-
-    const sticker: HTMLSelectElement = fixture.nativeElement.querySelector('select');
-    sticker.value = '2016';
-    sticker.dispatchEvent(new Event('change'));
-
-    expect(picked).toBe(2016);
   });
 });

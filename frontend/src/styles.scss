@@ -1,22 +1,23 @@
 @use '@angular/material' as mat;
-@use 'styles/plate';
 
 // light-dark() picks the first value in light mode and the second in dark mode.
 html {
   color-scheme: light dark;
+  scrollbar-gutter: stable; // The page does not shift when the results make it scroll.
 
-  --wall: light-dark(#dfe3df, #1c2225);
-  --surface: light-dark(#fbfbf8, #2a3135);
-  --line: light-dark(#bcc2bd, #465056);
-  --text: light-dark(#1a1f21, #eef0ec);
-  --muted: light-dark(#525a5c, #aab2b2);
-  --focus: light-dark(#1c3c8c, #a8d4f0);
-  --error: light-dark(#a3241b, #ffb4a8);
+  --page: light-dark(#e7eaee, #191d24);
+  --surface: light-dark(#ffffff, #262c36);
+  --line: light-dark(#b9c0c9, #4a5362);
+  --text: light-dark(#000000, #ffffff);
+  --muted: light-dark(#565e69, #a4adba);
+  --faint: light-dark(#858d98, #808a99);
+  --error: light-dark(#b3261e, #ffb4a8);
+  --font: 'Mona Sans Variable', system-ui, sans-serif;
 
   @include mat.theme(
     (
       color: mat.$azure-palette,
-      typography: 'Barlow',
+      typography: 'Mona Sans Variable',
       density: 0,
     )
   );
@@ -26,16 +27,38 @@ html {
       on-surface: var(--text),
     )
   );
+  @include mat.option-overrides(
+    (
+      hover-state-layer-color: var(--page),
+      focus-state-layer-color: var(--page),
+    )
+  );
+}
+
+// The ID of a vehicle type at NHTSA, and the paint of its vehicle.
+$paints: (
+  1: #ff6a1a,
+  2: #1f7ae0,
+  3: #d92332,
+  5: #ffb300,
+  6: #aab4bd,
+  7: #17a26b,
+  9: #35c1b4,
+  10: #8d939b,
+  13: #b58a45,
+);
+
+@each $id, $paint in $paints {
+  [data-type='#{$id}'] {
+    --paint: #{$paint};
+  }
 }
 
 body {
   margin: 0;
-  font:
-    400 1rem/1.5 'Barlow',
-    system-ui,
-    sans-serif;
+  font: 400 1rem/1.5 var(--font);
   color: var(--text);
-  background: var(--wall);
+  background: var(--page);
 }
 
 *,
@@ -44,21 +67,61 @@ body {
   box-sizing: border-box;
 }
 
-// The list of makes, which Angular Material draws outside our components.
-.mat-mdc-autocomplete-panel {
-  margin-top: 0.75rem;
-  border-radius: 10px !important;
+:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
 }
 
-:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 3px;
+// The list of makes, which Angular Material draws outside our components.
+.mat-mdc-autocomplete-panel {
+  max-height: 24rem !important;
+  margin-top: 0.75rem;
+  padding: 0.5rem !important;
+  border-radius: 1.25rem !important;
+
+  .mat-mdc-option {
+    padding-inline: 1.5rem;
+    font: 600 expanded 1.0625rem/1.3 var(--font);
+    border-radius: 0.75rem;
+  }
+}
+
+// The router animates every change of the URL. Parts with a view-transition-name glide from their
+// old place to the new one, and the rest of the page fades over.
+::view-transition {
+  pointer-events: none; // The page can be used while it moves.
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+::view-transition-old(bar) {
+  display: none; // Shows only the new bar, so the digits of the year can be seen rolling.
+}
+
+::view-transition-new(bar) {
+  animation: none;
+}
+
+::view-transition-old(examples) {
+  animation: drive-off 0.4s ease-in forwards;
+}
+
+@keyframes drive-off {
+  to {
+    translate: 100vw;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
   }

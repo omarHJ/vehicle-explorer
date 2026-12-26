@@ -1,0 +1,57 @@
+:host {
+  container-type: inline-size;
+  position: relative;
+  border-radius: 1.75rem 0.5rem 0.5rem 1.75rem;
+
+  &:has(input:focus-visible) {
+    outline: 3px solid var(--text);
+    outline-offset: -3px;
+  }
+}
+
+input {
+  width: 100%;
+  height: 100%;
+  padding: 0 5rem 0 2rem;
+  font: inherit;
+  font-size: clamp(1.25rem, (100cqi - 7rem) / (var(--letters) * 0.76), 1em);   // Long names get smaller letters, so they fit
+  letter-spacing: inherit;
+  color: inherit;
+  text-overflow: ellipsis;
+  background: none;
+  border: 0;
+  outline: 0; // The whole field shows the focus.
+
+  &::placeholder {
+    color: var(--faint);
+    opacity: 1;
+  }
+}
+
+svg {
+  position: absolute;
+  top: calc(50% - 1rem);
+  right: 1.75rem;
+  width: 2rem;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+@media (max-width: 48rem) {
+  :host {
+    border-radius: 1.5rem 1.5rem 0.5rem 0.5rem;
+  }
+
+  input {
+    padding: 0 3.5rem 0 1.25rem;
+    font-size: clamp(1.125rem, (100cqi - 4.75rem) / (var(--letters) * 0.76), 1em);
+  }
+
+  svg {
+    right: 1.125rem;
+    width: 1.75rem;
+  }
+}

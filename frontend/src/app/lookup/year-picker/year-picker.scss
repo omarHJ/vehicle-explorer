@@ -1,0 +1,126 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+button {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+    background: var(--page);
+  }
+
+  &:disabled {
+    visibility: hidden;
+  }
+}
+
+svg {
+  width: 1.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+label {
+  position: relative;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.875rem;
+
+  &:hover {
+    background: var(--page);
+  }
+
+  &:has(:focus-visible) {
+    outline: 3px solid var(--text);
+  }
+}
+
+.digits {
+  display: flex;
+  height: 1lh;
+  line-height: 1.2;
+  overflow: clip;
+
+  // One digit: a strip with all ten, moved up to the right one.
+  span::before {
+    content: '0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9';
+    display: block;
+    width: 0.72em;
+    text-align: center;
+    white-space: pre;
+    translate: 0 calc(var(--digit) * -1lh);
+    transition: translate 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+}
+
+// Lies over the digits, invisible, so the browser's own list opens on a click.
+select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  font: 1rem var(--font);
+  opacity: 0;
+  cursor: pointer;
+}
+
+// Browsers that let us style the open list show all years at once, like a calendar.
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select:open::picker(select) {
+    display: grid;
+    grid-template-columns: repeat(5, auto);
+    gap: 0.25rem;
+    position-area: bottom; // In the middle under the year, but never past the edge of the screen.
+    margin-top: 1.75rem;
+    padding: 0.75rem;
+    background: var(--surface);
+    border: 0;
+    border-radius: 1.25rem;
+    box-shadow: 0 0.75rem 2.5rem rgb(0 0 0 / 25%);
+  }
+
+  option {
+    justify-content: center;
+    padding: 0.5rem 0.625rem;
+    font: 600 expanded 1rem/1.25 var(--font);
+    border-radius: 0.75rem;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--page);
+    }
+
+    &:checked {
+      color: var(--surface);
+      background: var(--text);
+    }
+
+    &::checkmark {
+      display: none;
+    }
+  }
+}
+
+@media (max-width: 48rem) {
+  :host {
+    justify-content: space-between;
+  }
+}

@@ -4,10 +4,16 @@ import { Router, RouterLink } from '@angular/router';
 import { countByType } from './count-by-type';
 import { ErrorNotice } from './error-notice/error-notice';
 import { Examples } from './examples';
-import { SearchPlate } from './search-plate/search-plate';
-import { TypeFilter } from './type-filter/type-filter';
+import { MakeField } from './make-field/make-field';
+import { ModelTile } from './model-tile/model-tile';
+import { ParkedVehicle, Road } from './road/road';
 import { VehicleApi, VehicleModel, VehicleType } from './vehicle-api';
-import { VehiclePlate } from './vehicle-plate/vehicle-plate';
+import { YearPicker } from './year-picker/year-picker';
+
+interface LoadedModels {
+  make?: number;
+  models?: VehicleModel[];
+}
 
 /**
  * The URL holds the selection (?make=474&year=2015&type=3), so a view can be shared, refreshed
@@ -15,7 +21,7 @@ import { VehiclePlate } from './vehicle-plate/vehicle-plate';
  */
 @Component({
   selector: 'app-lookup-page',
-  imports: [ErrorNotice, RouterLink, SearchPlate, TypeFilter, VehiclePlate],
+  imports: [ErrorNotice, MakeField, ModelTile, Road, RouterLink, YearPicker],
   templateUrl: './lookup-page.html',
   styleUrl: './lookup-page.scss',
 })
@@ -40,7 +46,6 @@ export class LookupPage {
   protected readonly search = linkedSignal({ source: this.make, computation: () => '' });
 
   protected readonly examples = Examples;
-  protected readonly blankPlates = Array(15);
 
   // A resource throws when it is read after a failure, so hasValue() is checked first.
   protected readonly years = computed(() =>
@@ -49,11 +54,27 @@ export class LookupPage {
   protected readonly selectedMake = computed(() =>
     this.makes.hasValue() ? this.makes.value().find((make) => make.id === this.make()) : undefined,
   );
-  protected readonly allModels = computed(() =>
-    this.models.hasValue() ? this.models.value() : [],
-  );
 
-  protected readonly typeCounts = computed(() => countByType(this.allModels()));
+  // While another year loads, the models of the last one stay, so only what changes will move.
+  protected readonly allModels = linkedSignal<LoadedModels, VehicleModel[]>({
+    source: () => ({
+      make: this.make(),
+      models: this.models.hasValue() ? this.models.value() : undefined,
+    }),
+    computation: ({ make, models }, previous) =>
+      models ?? (previous && previous.source.make === make ? previous.value : []),
+  });
+
+  protected readonly parkedTypes = computed<ParkedVehicle[]>(() =>
+    countByType(this.allModels()).map((type) => ({
+      typeId: type.id,
+      name: type.name,
+      note: countModels(type.count),
+      // A click on the selected type shows all types again.
+      queryParams: { type: type.id === this.type() ? null : type.id },
+      selected: type.id === this.type(),
+    })),
+  );
   protected readonly shownModels = computed(() => {
     const text = this.search().trim().toLowerCase();
 
@@ -62,12 +83,14 @@ export class LookupPage {
       .map((model) => ({ ...model, vehicleTypes: this.selectedFirst(model.vehicleTypes) }));
   });
   protected readonly heading = computed(() => {
-    if (this.models.isLoading()) {
+    const all = this.allModels().length;
+    const shown = this.shownModels().length;
+
+    if (all === 0 && this.models.isLoading()) {
       return 'Loading…';
     }
 
-    const count = this.shownModels().length;
-    return count === 1 ? '1 model' : `${count} models`;
+    return shown === all ? countModels(all) : `${shown} of ${countModels(all)}`;
   });
 
   constructor() {
@@ -98,7 +121,7 @@ export class LookupPage {
     return !this.type() || model.vehicleTypes.some((type) => type.id === this.type());
   }
 
-  /** The first type decides the colour of a plate, so all plates get the colour of the selected type. */
+  /** A tile shows the drawing of the first type, so all tiles show the selected one. */
   private selectedFirst(types: VehicleType[]): VehicleType[] {
     return [
       ...types.filter((type) => type.id === this.type()),
@@ -110,6 +133,10 @@ export class LookupPage {
 function toId(value: string | undefined): number | undefined {
   const id = Number(value);
   return Number.isInteger(id) && id > 0 ? id : undefined;
+}
+
+function countModels(count: number): string {
+  return count === 1 ? '1 model' : `${count} models`;
 }
 
 function thisYear(): number {

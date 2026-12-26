@@ -1,0 +1,139 @@
+:host {
+  --tyre: light-dark(#17191d, #434b58);
+  --metal: #c3c9d0;
+
+  display: block;
+  transition: translate 0.3s;
+}
+
+svg {
+  display: block;
+  height: 100%;
+  overflow: visible;
+}
+
+.body {
+  fill: var(--paint);
+}
+
+.glass {
+  fill: light-dark(#1b222b, #11161c);
+}
+
+.shade {
+  fill: rgb(0 0 0 / 45%);
+}
+
+.dark,
+.tyre {
+  fill: var(--tyre);
+}
+
+.tyre.ring {
+  fill: none;
+  stroke: var(--tyre);
+  stroke-width: 6;
+}
+
+.metal,
+.rod,
+.seam,
+.stripe,
+.shine {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.metal {
+  stroke: var(--metal);
+  stroke-width: 4.5;
+
+  &.thin {
+    stroke-width: 1.6;
+  }
+}
+
+.rod {
+  stroke: var(--tyre);
+  stroke-width: 4;
+}
+
+.seam {
+  stroke: rgb(0 0 0 / 22%);
+  stroke-width: 1.4;
+}
+
+.stripe {
+  stroke: rgb(0 0 0 / 60%);
+  stroke-width: 1.8;
+}
+
+.shine {
+  stroke: rgb(255 255 255 / 45%);
+  stroke-width: 1.4;
+}
+
+// Each rim is one circle on top of the tyre. Its outline is so thick that it fills the circle,
+// and the dashes of the outline look like spokes. pathLength in the HTML sets how many there are.
+.rim {
+  fill: none;
+  stroke: var(--metal);
+  stroke-width: 10;
+  stroke-dasharray: 0.76 0.24;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: rotate 0.3s;
+
+  &.small {
+    stroke-width: 7.6;
+  }
+
+  &.wire {
+    stroke-width: 15;
+    stroke-dasharray: 0.12 0.88;
+  }
+}
+
+.tail-light {
+  fill: light-dark(#d81f2a, #ff4d4d);
+}
+
+// In dark mode it is night, so the lights are on.
+.headlight {
+  fill: light-dark(#ffffff, #fff0c2);
+}
+
+// Drives in from the left and brakes, with turning wheels.
+:host(.drives-in) {
+  --drive: 0.9s calc(var(--place) * 70ms) cubic-bezier(0.15, 0.75, 0.3, 1) backwards;
+
+  animation: drive-in var(--drive);
+
+  .rim {
+    animation: roll var(--drive);
+  }
+}
+
+@keyframes drive-in {
+  from {
+    translate: -75vw;
+  }
+}
+
+@keyframes roll {
+  from {
+    rotate: -10turn;
+  }
+}
+
+// Rolls a bit forward when the mouse is on its link.
+@media (hover: hover) {
+  :host-context(a:hover) {
+    translate: 0.5rem;
+
+    .rim {
+      rotate: 50deg;
+    }
+  }
+}

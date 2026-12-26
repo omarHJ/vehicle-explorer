@@ -4,6 +4,7 @@ import {
   provideRouter,
   withComponentInputBinding,
   withEnabledBlockingInitialNavigation,
+  withViewTransitions,
 } from '@angular/router';
 import { routes } from './app.routes';
 
@@ -17,6 +18,8 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       // Reads the URL before the first draw, so a shared link does not start with an empty page.
       withEnabledBlockingInitialNavigation(),
+      // Animates from the old view to the new one. What moves is in styles.scss.
+      withViewTransitions({ skipInitialTransition: true }),
     ),
   ],
 };

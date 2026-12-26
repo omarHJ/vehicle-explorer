@@ -1,91 +1,65 @@
-<main [class.has-make]="make()">
+<main>
+  <h1><a routerLink="/">Vehicle Explorer</a></h1>
+
   @if (failed()[0]?.error(); as error) {
-    <app-error-notice class="wide" [error]="error" (retry)="retry()" />
+    <app-error-notice [error]="error" (retry)="retry()" />
   }
 
-  <app-search-plate
-    [makes]="makes.hasValue() ? makes.value() : undefined"
-    [years]="years()"
-    [make]="selectedMake()"
-    [year]="year()"
-    (makeSelected)="select({ make: $event.id, type: null })"
-    (yearSelected)="select({ year: $event })"
-  />
+  @if (!make()) {
+    <p class="headline">Who made what, and when</p>
+    <p class="intro">Choose a make and a model year to see its models and vehicle types.</p>
+  }
+
+  <div class="bar">
+    <app-make-field
+      [makes]="makes.hasValue() ? makes.value() : undefined"
+      [make]="selectedMake()"
+      (makeSelected)="select({ make: $event.id, type: null })"
+    />
+    <app-year-picker [years]="years()" [year]="year()" (yearSelected)="select({ year: $event })" />
+  </div>
 
   @if (!make()) {
-    <section class="wide examples">
-      <h2>Or start with one of these</h2>
-      <ul class="wall">
-        @for (example of examples; track example.id) {
-          <li>
-            <a routerLink="/" [queryParams]="{ make: example.id }" queryParamsHandling="merge">
-              <app-vehicle-plate
-                [top]="year() + ' models'"
-                [text]="example.name"
-                [types]="[example.type]"
-                [year]="year()"
-              />
-            </a>
-          </li>
-        }
-      </ul>
-    </section>
+    <app-road class="examples" aria-label="Makes to start with" [vehicles]="examples" />
   } @else if (!models.error()) {
-    <section class="summary">
-      <header>
-        <h2 aria-live="polite" [class.loading]="models.isLoading()">{{ heading() }}</h2>
-        @if (years().includes(year() - 1)) {
-          <a routerLink="/" [queryParams]="{ year: year() - 1 }" queryParamsHandling="merge">
-            ‹ {{ year() - 1 }}
-          </a>
-        }
-        @if (years().includes(year() + 1)) {
-          <a routerLink="/" [queryParams]="{ year: year() + 1 }" queryParamsHandling="merge">
-            {{ year() + 1 }} ›
-          </a>
-        }
-      </header>
+    <div [class.stale]="models.isLoading() && allModels().length > 0">
+      <app-road
+        aria-label="Vehicle types"
+        [vehicles]="parkedTypes()"
+        [loading]="models.isLoading()"
+      />
 
-      @if (allModels().length > 0) {
-        <app-type-filter [types]="typeCounts()" [total]="allModels().length" [selected]="type()" />
-        <input
-          #searchField
-          type="search"
-          placeholder="Find a model"
-          aria-label="Find a model"
-          [value]="search()"
-          (input)="search.set(searchField.value)"
-        />
-      } @else if (!models.isLoading()) {
-        <p>NHTSA has no {{ year() }} models for this make. Try another year.</p>
-      }
-    </section>
-
-    @if (models.isLoading()) {
-      <ul class="wide wall blank" aria-hidden="true">
-        @for (plate of blankPlates; track $index) {
-          <li class="plate"></li>
-        }
-      </ul>
-    } @else if (shownModels().length > 0) {
-      <ul class="wide wall">
-        @for (model of shownModels(); track model.id) {
-          <li [style.--i]="$index">
-            <app-vehicle-plate
-              [top]="selectedMake()?.name ?? ''"
-              [text]="model.name"
-              [types]="model.vehicleTypes"
-              [year]="year()"
+      <section>
+        <header>
+          <h2 aria-live="polite">{{ heading() }}</h2>
+          @if (shownModels().length < allModels().length) {
+            <button type="button" (click)="showAll()">Show all</button>
+          }
+          @if (allModels().length > 0) {
+            <input
+              #searchField
+              type="search"
+              placeholder="Find a model"
+              aria-label="Find a model"
+              [value]="search()"
+              (input)="search.set(searchField.value)"
             />
-          </li>
+          }
+        </header>
+
+        @if (shownModels().length > 0) {
+          <ul>
+            @for (model of shownModels(); track model.id) {
+              <li><app-model-tile [name]="model.name" [types]="model.vehicleTypes" /></li>
+            }
+          </ul>
+        } @else if (allModels().length > 0) {
+          <p>No model matches your search.</p>
+        } @else if (!models.isLoading()) {
+          <p>NHTSA has no {{ year() }} models for this make. Try another year.</p>
         }
-      </ul>
-    } @else if (allModels().length > 0) {
-      <p class="wide">
-        No model matches your search.
-        <button type="button" (click)="showAll()">Show all {{ allModels().length }} models</button>
-      </p>
-    }
+      </section>
+    </div>
   }
 </main>
 

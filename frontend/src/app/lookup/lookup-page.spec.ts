@@ -8,7 +8,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { of, throwError } from 'rxjs';
+import { map, Observable, of, Subject, throwError } from 'rxjs';
 import { routes } from '../app.routes';
 
 const HondaModels = '/api/makes/474/models?year=2015';
@@ -24,9 +24,12 @@ describe('LookupPage', () => {
     requestedUrls.push(request.urlWithParams);
     const answer = answers[request.urlWithParams];
 
-    return answer instanceof HttpErrorResponse
-      ? throwError(() => answer)
-      : of(new HttpResponse({ body: answer }));
+    if (answer instanceof HttpErrorResponse) {
+      return throwError(() => answer);
+    }
+
+    const body = answer instanceof Observable ? answer : of(answer);
+    return body.pipe(map((body) => new HttpResponse({ body })));
   };
 
   beforeEach(() => {
@@ -74,17 +77,17 @@ describe('LookupPage', () => {
   }
 
   function modelsShown(): string[] {
-    return [...page.querySelectorAll('.wall h3')].map((name) => name.textContent);
+    return [...page.querySelectorAll('app-model-tile h3')].map((name) => name.textContent);
   }
 
   it('asks for no models until a make is chosen', async () => {
     await open('/');
 
     expect(requestedUrls).toEqual(['/api/makes', '/api/model-years']);
-    expect(page.textContent).toContain('Or start with one of these');
+    expect(page.textContent).toContain('Choose a make');
   });
 
-  it('shows a plate for every model of the make and year in the URL', async () => {
+  it('shows every model of the make and year in the URL', async () => {
     await open('/?make=474&year=2015');
 
     expect(modelsShown()).toEqual(['Civic', 'Ridgeline']);
@@ -102,13 +105,33 @@ describe('LookupPage', () => {
     await open('/?make=474&year=2015');
     const requestsBefore = requestedUrls.length;
 
-    await click('app-type-filter a[data-type="10"]');
+    await click('app-road a[data-type="10"]');
 
     expect(TestBed.inject(Router).url).toBe('/?make=474&year=2015&type=10');
     expect(modelsShown()).toEqual(['Ridgeline']);
-    // The plate takes the colour of the selected type, although it is a truck first.
-    expect(page.querySelector('.wall .plate')!.getAttribute('data-type')).toBe('10');
+    // The tile draws the selected type, although the model is a truck first.
+    expect(page.querySelector('app-model-tile [data-type]')!.getAttribute('data-type')).toBe('10');
     expect(requestedUrls.length).toBe(requestsBefore);
+
+    await click('app-road a[data-type="10"]');
+    expect(modelsShown()).toEqual(['Civic', 'Ridgeline']);
+  });
+
+  it('keeps the models on the screen while another year loads', async () => {
+    const models2016 = '/api/makes/474/models?year=2016';
+    const answer2016 = new Subject();
+    answers[models2016] = answer2016;
+    await open('/?make=474&year=2015');
+
+    page.querySelector<HTMLElement>('[aria-label="Next year"]')!.click();
+    await vi.waitFor(() => expect(requestedUrls).toContain(models2016));
+    harness.detectChanges();
+    expect(modelsShown()).toEqual(['Civic', 'Ridgeline']);
+
+    answer2016.next([{ id: 1, name: 'Civic', vehicleTypes: [{ id: 2, name: 'Passenger Car' }] }]);
+    answer2016.complete();
+    await harness.fixture.whenStable();
+    expect(modelsShown()).toEqual(['Civic']);
   });
 
   it('finds a model by part of its name, and can show all again', async () => {
@@ -120,7 +143,7 @@ describe('LookupPage', () => {
     await findModel('xyz');
     expect(modelsShown()).toEqual([]);
 
-    await click('main > p button');
+    await click('header button');
     expect(modelsShown()).toEqual(['Civic', 'Ridgeline']);
   });
 

@@ -1,7 +1,6 @@
 import { Make } from '../vehicle-api';
 import { WellKnownMakes } from './well-known-makes';
 
-/** Makes whose name contains the text. Names that start with it come first, well-known ones on top. */
 export function findMakes(makes: Make[], text: string): Make[] {
   const wanted = simplify(text);
 
@@ -26,7 +25,6 @@ export function findMakes(makes: Make[], text: string): Make[] {
   return [...wellKnown, ...startsWith, ...contains];
 }
 
-/** Lets "mercedes benz" find "MERCEDES-BENZ". */
 function simplify(text: string): string {
   return text
     .toLowerCase()

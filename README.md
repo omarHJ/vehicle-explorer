@@ -4,7 +4,7 @@ Pick a car make and a model year, and see that make's models with their vehicle 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/results-dark.png" />
-  <img src="docs/results-light.png" alt="Ford's models of 2015. Each one is a licence plate in the colour of its vehicle type." />
+  <img src="docs/results-light.png" alt="Ford's models of 2015. A car, a truck, a bus, an SUV and a bare chassis stand on a road, each with its number of models, and the models are in tiles below." />
 </picture>
 
 The backend is a .NET 10 Web API and the frontend is an Angular 22 app. [DECISIONS.md](DECISIONS.md) explains why they are built this way.
@@ -87,5 +87,5 @@ backend/
 frontend/
 └── src/
     ├── app/lookup/                       the page, its parts and their tests
-    └── styles/_plate.scss                how a licence plate looks
+    └── styles.scss                       colours, font and the movement between views
 ```

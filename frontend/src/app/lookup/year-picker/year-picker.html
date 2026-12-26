@@ -1,0 +1,33 @@
+<button
+  type="button"
+  aria-label="Previous year"
+  [disabled]="!years().includes(year() - 1)"
+  (click)="yearSelected.emit(year() - 1)"
+>
+  <svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6" /></svg>
+</button>
+
+<label>
+  <span class="digits" aria-hidden="true">
+    @for (digit of digits(); track $index) {
+      <span [style.--digit]="digit"></span>
+    }
+  </span>
+  <select #field aria-label="Model year" (change)="yearSelected.emit(+field.value)">
+    @if (!years().includes(year())) {
+      <option hidden selected>{{ year() }}</option>
+    }
+    @for (option of years(); track option) {
+      <option [value]="option" [selected]="option === year()">{{ option }}</option>
+    }
+  </select>
+</label>
+
+<button
+  type="button"
+  aria-label="Next year"
+  [disabled]="!years().includes(year() + 1)"
+  (click)="yearSelected.emit(year() + 1)"
+>
+  <svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" /></svg>
+</button>

@@ -1,0 +1,34 @@
+<input
+  #field
+  type="text"
+  aria-label="Make"
+  spellcheck="false"
+  [placeholder]="placeholder"
+  [style.--letters]="letters()"
+  [formControl]="control"
+  [matAutocomplete]="list"
+  (click)="selectPickedName(field)"
+/>
+<svg viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M20 20l-4.5-4.5M4 10.5a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0-13 0" />
+</svg>
+
+<mat-autocomplete
+  #list="matAutocomplete"
+  autoActiveFirstOption
+  panelWidth="min(30rem, 100vw - 2rem)"
+  [displayWith]="showName"
+  (closed)="dropUnpickedText()"
+  (optionSelected)="pick($event.option.value, field)"
+> 
+  @for (option of options(); track option.id) {
+    <mat-option [value]="option">{{ option.name }}</mat-option>
+  } @empty {
+    <mat-option disabled>{{ makes() ? 'No make matches this text' : 'Loading makes…' }}</mat-option>
+  }
+  @if (matches().length > options().length) {
+    <mat-option disabled>
+      {{ matches().length - options().length }} more. Keep typing to narrow the list.
+    </mat-option>
+  }
+</mat-autocomplete>

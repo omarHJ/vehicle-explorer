@@ -5,16 +5,16 @@ describe('countByType', () => {
   const truck = { id: 3, name: 'Truck' };
   const incomplete = { id: 10, name: 'Incomplete Vehicle' };
 
-  it('counts a model once for each of its types and puts the biggest type first', () => {
+  it('counts a model once for each of its types, in the order of the type IDs', () => {
     const counts = countByType([
-      { id: 1, name: 'Fusion', vehicleTypes: [car] },
+      { id: 1, name: 'F-250', vehicleTypes: [incomplete, truck] },
       { id: 2, name: 'F-150', vehicleTypes: [truck] },
-      { id: 3, name: 'F-250', vehicleTypes: [truck, incomplete] },
+      { id: 3, name: 'Fusion', vehicleTypes: [car] },
     ]);
 
     expect(counts.map((type) => [type.name, type.count])).toEqual([
-      ['Truck', 2],
       ['Passenger Car', 1],
+      ['Truck', 2],
       ['Incomplete Vehicle', 1],
     ]);
   });
