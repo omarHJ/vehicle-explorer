@@ -88,6 +88,24 @@ Both images are built in two stages. The first one has the full .NET SDK or Node
 
 GitHub Actions builds both parts, runs all tests and checks the formatting. Then it starts the containers and asks for the page and the API through nginx. This runs on Linux, so it also finds mistakes that Windows hides, such as wrong capitals in a file name.
 
+## Hosting
+
+### One small server behind CloudFront
+
+The app runs on AWS, on one EC2 server (`t3.small`) with the same `compose.yaml` that I use on my PC. CloudFront stands in front of it and gives the app an HTTPS address without buying a domain. The account is on AWS's free plan, so the app only uses free credits, about $20 a month.
+
+More would cost more without helping a small app. A load balancer alone costs more than this server, and a second server would have its own cache and its own limit on calls to NHTSA. App Runner would have been simpler, but AWS has closed it to new customers.
+
+### Only CloudFront can reach the server
+
+The firewall lets in only CloudFront's own servers, and only on the port of the app. AWS keeps the list of those servers up to date. There is no open SSH port and no key file. I open a terminal through AWS Session Manager, which uses my AWS login.
+
+### CloudFront does not cache
+
+It passes every request on to the server. The API already keeps NHTSA's answers in memory, and browsers keep the scripts and the font for a year. So another cache would add little, and a new version is live as soon as the containers have restarted.
+
+CloudFront waits 60 seconds for an answer instead of the usual 30. In the worst case, when many calls are waiting and NHTSA is slow, the API needs up to 48 seconds before it gives up. This way the user still sees our error message and not CloudFront's.
+
 ## Assumptions
 
 - Model years run from 1981 to next year. NHTSA has no models before 1981, and next year's models are already on sale.
@@ -108,6 +126,8 @@ GitHub Actions builds both parts, runs all tests and checks the formatting. Then
 | All makes in one list, no search route           | The browser can search on every key without calling the server | About 490 KB, or 125 KB compressed, when the page opens.                                                                         |
 | Nine drawings made for this page                 | A type is clear at a glance, and there are no pictures to load | If NHTSA adds a type, it only has a name until someone draws it.                                                                 |
 | Two containers instead of one                    | nginx serves files well, and each part can be updated alone    | Two images to build, and nginx has to know where the API is.                                                                     |
+| One server that I update by hand                 | Cheap, and the same setup as on my PC                          | The app is offline for a moment during an update, and nothing takes over if the server fails.                                    |
+| Plain HTTP between CloudFront and the server     | No certificate to manage on the server                         | That part is not encrypted. The app has no logins and only public data, so nothing secret passes there.                          |
 | Well-known makes are a list in the code          | TOYOTA comes before TOY CARRIERS, INC                          | A new brand has to be added by hand.                                                                                             |
 | The frontend has its own copy of the API's types | No code generator for three small types                        | When the API changes, `vehicle-api.ts` has to change too.                                                                        |
 
@@ -116,6 +136,7 @@ GitHub Actions builds both parts, runs all tests and checks the formatting. Then
 - Share the cache through Redis if the app ever runs on more than one server. `HybridCache` supports that without changes to `CachedVehicleCatalog`.
 - Load the list of makes when the API starts, so the first user does not wait for it.
 - Give every user a fair share of the calls to NHTSA. The limit is for the whole server, so one busy user can make the others wait.
+- Deploy from GitHub Actions. Now I open a terminal on the server, pull the code and build it there.
 - Test both parts together in a real browser. Each part is tested alone now, so the tests would not notice if the API and the frontend stopped fitting together.
 - Run a daily test against the real NHTSA API. The current tests use sample answers, so they would not notice if NHTSA changed its format.
 

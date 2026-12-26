@@ -4,12 +4,14 @@
 
 Pick a car make and a model year, and see that make's models with their vehicle types. The data comes from the [NHTSA vPIC API](https://vpic.nhtsa.dot.gov/api/).
 
+**Live Demo: <https://d2ytw6eki6vg07.cloudfront.net>**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/results-dark.png" />
   <img src="docs/results-light.png" alt="Ford's models of 2015. A car, a truck, a bus, an SUV and a bare chassis stand on a road, each with its number of models, and the models are in tiles below." />
 </picture>
 
-The backend is a .NET 10 Web API and the frontend is an Angular 22 app. [DECISIONS.md](DECISIONS.md) explains why they are built this way.
+The backend is a .NET 10 Web API and the frontend is an Angular 22 app. Both run in Docker on AWS. [DECISIONS.md](DECISIONS.md) explains why they are built this way.
 
 ## Run it locally
 
