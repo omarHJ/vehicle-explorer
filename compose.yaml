@@ -1,0 +1,13 @@
+# docker compose up --build, then open http://localhost:8080
+services:
+  api:
+    build: ./backend
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:8080" # Only the website is reachable from outside. It passes /api on to the API.
+    depends_on:
+      - api
+    restart: unless-stopped

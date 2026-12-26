@@ -68,6 +68,20 @@ The browser has the whole list and searches it on every key. In alphabetical ord
 
 The 24 tests use sample answers instead of the API. Some open a URL, click and type like a user, and check what is on the screen. The others cover the make search, the error messages and the parts of the page, such as a drawing for every vehicle type.
 
+## Docker and CI
+
+### Two containers behind one address
+
+One container runs the API. The other runs nginx, which serves the built Angular files and passes every call to `/api` on to the API. The browser only talks to one address, so no CORS rules are needed, and the API cannot be reached from outside. Each part can be rebuilt and restarted alone.
+
+### Small images that do not run as root
+
+Both images are built in two stages. The first one has the full .NET SDK or Node. The second one keeps only the finished app and what it needs to run. Both containers run as a normal user, so someone who breaks into one has few rights.
+
+### Every push is checked on a clean machine
+
+GitHub Actions builds both parts, runs all tests and checks the formatting. Then it starts the containers and asks for the page and the API through nginx. This runs on Linux, so it also finds mistakes that Windows hides, such as wrong capitals in a file name.
+
 ## Assumptions
 
 - Model years run from 1981 to next year. NHTSA has no models before 1981, and next year's models are already on sale.
@@ -86,6 +100,7 @@ The 24 tests use sample answers instead of the API. Some open a URL, click and t
 | Cache in memory | Nothing extra to install or pay for | It is empty after a restart, and two servers would not share it. |
 | All makes in one list, no search route | The browser can search on every key without calling the server | About 490 KB, or 125 KB compressed, when the page opens. |
 | Nine drawings made for this page | A type is clear at a glance, and there are no pictures to load | If NHTSA adds a type, it only has a name until someone draws it. |
+| Two containers instead of one | nginx serves files well, and each part can be updated alone | Two images to build, and nginx has to know where the API is. |
 | Well-known makes are a list in the code | TOYOTA comes before TOY CARRIERS, INC | A new brand has to be added by hand. |
 | The frontend has its own copy of the API's types | No code generator for three small types | When the API changes, `vehicle-api.ts` has to change too. |
 

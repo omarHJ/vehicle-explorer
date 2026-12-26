@@ -1,5 +1,7 @@
 # Vehicle Explorer
 
+[![CI](https://github.com/omarHJ/vehicle-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/omarHJ/vehicle-explorer/actions/workflows/ci.yml)
+
 Pick a car make and a model year, and see that make's models with their vehicle types. The data comes from the [NHTSA vPIC API](https://vpic.nhtsa.dot.gov/api/).
 
 <picture>
@@ -11,23 +13,39 @@ The backend is a .NET 10 Web API and the frontend is an Angular 22 app. [DECISIO
 
 ## Run it locally
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and [Node.js](https://nodejs.org/) 24.15 or newer.
+Get the code first:
 
-1. Get the code:
+```bash
+git clone https://github.com/omarHJ/vehicle-explorer.git
+cd vehicle-explorer
+```
+
+### With Docker
+
+You only need [Docker Desktop](https://www.docker.com/products/docker-desktop/), or Docker with Compose on Linux.
+
+1. Build and start the app. The first time takes a few minutes.
 
    ```bash
-   git clone https://github.com/omarHJ/vehicle-explorer.git
-   cd vehicle-explorer
+   docker compose up --build
    ```
 
-2. Start the API:
+2. Open <http://localhost:8080>.
+
+Press Ctrl+C to stop. `docker compose down` removes the containers.
+
+### Without Docker
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and [Node.js](https://nodejs.org/) 24.15 or newer.
+
+1. Start the API:
 
    ```bash
    cd backend
    dotnet run --project src/VehicleExplorer.Api
    ```
 
-3. Open a second terminal in the `vehicle-explorer` folder and start the frontend. `npm ci` can take a few minutes the first time.
+2. Open a second terminal in the `vehicle-explorer` folder and start the frontend. `npm ci` can take a few minutes the first time.
 
    ```bash
    cd frontend
@@ -35,11 +53,13 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) an
    npm start
    ```
 
-4. Open <http://localhost:4200>.
+3. Open <http://localhost:4200>.
 
-The first request for a make takes a second or two, because the API waits for NHTSA. After that the answer comes from memory. Press Ctrl+C in both terminals to stop.
+Press Ctrl+C in both terminals to stop.
 
 To try the API without the frontend, open <http://localhost:5000/scalar>. This page lists every route and lets you try it.
+
+The first request for a make takes a second or two, because the API waits for NHTSA. After that the answer comes from memory.
 
 ## Run the tests
 
@@ -56,6 +76,8 @@ npx ng test --watch=false
 ```
 
 The tests use sample answers, so they do not call NHTSA.
+
+On every push, [GitHub Actions](.github/workflows/ci.yml) runs these tests, checks the formatting, builds both Docker images and checks that the app starts.
 
 ## API
 
@@ -77,7 +99,10 @@ Errors are JSON in the standard [problem details](https://www.rfc-editor.org/rfc
 ## Project structure
 
 ```text
+compose.yaml                              starts both containers
+.github/workflows/ci.yml                  the checks that run on every push
 backend/
+├── Dockerfile
 ├── src/
 │   ├── VehicleExplorer.Application/      types and rules
 │   ├── VehicleExplorer.Infrastructure/   NHTSA client and cache
@@ -85,6 +110,8 @@ backend/
 └── tests/
     └── VehicleExplorer.Tests/
 frontend/
+├── Dockerfile
+├── nginx.conf                            serves the page and passes /api to the API
 └── src/
     ├── app/lookup/                       the page, its parts and their tests
     └── styles.scss                       colours, font and the movement between views
