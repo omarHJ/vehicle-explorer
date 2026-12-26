@@ -90,11 +90,11 @@ On every push, [GitHub Actions](.github/workflows/ci.yml) runs these tests, chec
 
 Errors are JSON in the standard [problem details](https://www.rfc-editor.org/rfc/rfc9457) format:
 
-| Status | When                                 |
-| ------ | ------------------------------------ |
-| 400    | The make ID or the year is not valid |
-| 502    | NHTSA failed                         |
-| 504    | NHTSA took too long                  |
+| Status | When                                              |
+| ------ | ------------------------------------------------- |
+| 400    | The make ID or the year is not valid              |
+| 502    | NHTSA failed, or too many calls to it are waiting |
+| 504    | NHTSA took too long                               |
 
 ## Project structure
 

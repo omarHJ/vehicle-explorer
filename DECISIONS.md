@@ -4,11 +4,11 @@
 
 ### Three projects
 
-| Project | What it holds |
-| --- | --- |
-| `Application` | The types and rules of the app. It knows nothing about NHTSA, HTTP or caching. |
-| `Infrastructure` | The code that calls NHTSA, and the cache in front of it. |
-| `Api` | Routes, input validation and error responses. |
+| Project          | What it holds                                                                  |
+| ---------------- | ------------------------------------------------------------------------------ |
+| `Application`    | The types and rules of the app. It knows nothing about NHTSA, HTTP or caching. |
+| `Infrastructure` | The code that calls NHTSA, and the cache in front of it.                       |
+| `Api`            | Routes, input validation and error responses.                                  |
 
 The first version was one project. A single class read NHTSA's JSON types, cached the results and built the API's responses, so I split it. `Application` now has no reference to the other two projects. If NHTSA's types leaked into the rules again, the code would not compile.
 
@@ -32,9 +32,15 @@ This data hardly changes during a day. I use Microsoft's `HybridCache` because i
 
 A call to NHTSA gets 6 seconds and one retry, with 14 seconds in total. Then the user gets a clear error: 504 when NHTSA was too slow, 502 when it failed. NHTSA sometimes sends an HTML error page with status 200, so the API checks the answer itself and not only the status.
 
+### NHTSA blocks an address that calls too often
+
+About 150 calls in 20 seconds got my address blocked for up to 20 minutes, and 45 quick clicks through the years used to send 180. Now at most 20 go out at once and then 2 per second. Up to 20 more wait, for 10 seconds at most, and any beyond that fail with a 502. If the user moves on, the waiting calls are never sent, so the same clicks send about 40.
+
+A second try after a failure does not count towards this limit. Even if every call fails and is tried again, that is 120 calls in 20 seconds, so still fewer than the 150.
+
 ### Tests
 
-The 31 tests do not call NHTSA. They cover what is most likely to go wrong: NHTSA's broken answers, models with several types, the cache, input validation and the error codes.
+The 33 tests do not call NHTSA. They cover what is most likely to go wrong: NHTSA's broken answers, models with several types, the cache, the limit on calls, input validation and the error codes.
 
 ## Frontend
 
@@ -93,22 +99,23 @@ GitHub Actions builds both parts, runs all tests and checks the formatting. Then
 
 ## Trade-offs
 
-| Choice | What I get | What it costs |
-| --- | --- | --- |
-| A type for every model | Models can be filtered and counted by type | More calls the first time: one year of Ford takes 6 (its types, then 5 lists). After that it takes none for 24 hours. |
-| If one type fails, the request fails | A list is never missing models without a warning | The user has to try again. That is quick, because the types that did load are already in memory. |
-| Cache in memory | Nothing extra to install or pay for | It is empty after a restart, and two servers would not share it. |
-| All makes in one list, no search route | The browser can search on every key without calling the server | About 490 KB, or 125 KB compressed, when the page opens. |
-| Nine drawings made for this page | A type is clear at a glance, and there are no pictures to load | If NHTSA adds a type, it only has a name until someone draws it. |
-| Two containers instead of one | nginx serves files well, and each part can be updated alone | Two images to build, and nginx has to know where the API is. |
-| Well-known makes are a list in the code | TOYOTA comes before TOY CARRIERS, INC | A new brand has to be added by hand. |
-| The frontend has its own copy of the API's types | No code generator for three small types | When the API changes, `vehicle-api.ts` has to change too. |
+| Choice                                           | What I get                                                     | What it costs                                                                                                                    |
+| ------------------------------------------------ | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| A type for every model                           | Models can be filtered and counted by type                     | More calls the first time: one year of Ford takes 6 (its types, then 5 lists). After that it takes none for 24 hours.            |
+| If one type fails, the request fails             | A list is never missing models without a warning               | The user has to try again. That is quick, because the types that did load are already in memory.                                 |
+| Cache in memory                                  | Nothing extra to install or pay for                            | It is empty after a restart, and two servers would not share it.                                                                 |
+| One limit for all calls to NHTSA                 | One busy user cannot get the server blocked for everyone       | After a burst, the next user waits a few seconds. If ten people look up new makes at the same moment, some of them get an error. |
+| All makes in one list, no search route           | The browser can search on every key without calling the server | About 490 KB, or 125 KB compressed, when the page opens.                                                                         |
+| Nine drawings made for this page                 | A type is clear at a glance, and there are no pictures to load | If NHTSA adds a type, it only has a name until someone draws it.                                                                 |
+| Two containers instead of one                    | nginx serves files well, and each part can be updated alone    | Two images to build, and nginx has to know where the API is.                                                                     |
+| Well-known makes are a list in the code          | TOYOTA comes before TOY CARRIERS, INC                          | A new brand has to be added by hand.                                                                                             |
+| The frontend has its own copy of the API's types | No code generator for three small types                        | When the API changes, `vehicle-api.ts` has to change too.                                                                        |
 
 ## Next steps
 
 - Share the cache through Redis if the app ever runs on more than one server. `HybridCache` supports that without changes to `CachedVehicleCatalog`.
 - Load the list of makes when the API starts, so the first user does not wait for it.
-- Limit how many requests one client can send. NHTSA blocks an address for a while after a burst of requests, and all users share the address of the server.
+- Give every user a fair share of the calls to NHTSA. The limit is for the whole server, so one busy user can make the others wait.
 - Test both parts together in a real browser. Each part is tested alone now, so the tests would not notice if the API and the frontend stopped fitting together.
 - Run a daily test against the real NHTSA API. The current tests use sample answers, so they would not notice if NHTSA changed its format.
 

@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using Polly.CircuitBreaker;
+using Polly.RateLimiting;
 using Polly.Timeout;
 using VehicleExplorer.Application;
 
@@ -69,7 +70,7 @@ public sealed class NhtsaVehicleCatalog(HttpClient http) : IVehicleCatalog
             throw new CatalogUnavailableException($"NHTSA took too long to answer '{path}'.", isTimeout: true, ex);
         }
         // JsonException also covers the HTML error pages NHTSA sometimes sends with status 200.
-        catch (Exception ex) when (ex is HttpRequestException or JsonException or BrokenCircuitException)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or BrokenCircuitException or RateLimiterRejectedException)
         {
             throw new CatalogUnavailableException($"NHTSA request '{path}' failed.", isTimeout: false, ex);
         }
